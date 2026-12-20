@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF AI Summarizer & Voice Q&A</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; background: #0f172a; color: #f1f5f9; }
+    .card { background: #1e293b; padding: 1.5rem; border-radius: 12px; margin-bottom: 1.25rem; }
+    button { background: #3b82f6; color: white; border: none; padding: 0.6rem 1.2rem; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    button:hover { background: #2563eb; }
+    .mic-btn { background: #ef4444; margin-left: 0.5rem; }
+    input[type="text"] { width: 65%; padding: 0.6rem; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; }
+    pre { white-space: pre-wrap; background: #0f172a; padding: 1rem; border-radius: 8px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <h1>PDF Summarizer & Voice Q&A</h1>
+
+  <div class="card">
+    <h3>1. Upload PDF</h3>
+    <input type="file" id="pdfFile" accept="application/pdf" />
+    <button onclick="uploadPDF()">Summarize</button>
+    <p id="status"></p>
+    <pre id="summaryBox" hidden></pre>
+  </div>
+
+  <div class="card">
+    <h3>2. Ask a Question (Type or Speak)</h3>
+    <input type="text" id="questionInput" placeholder="Ask about the PDF..." />
+    <button class="mic-btn" id="micBtn" onclick="startVoice()">🎤 Speak</button>
+    <button onclick="askQuestion()">Ask</button>
+    <pre id="answerBox" hidden></pre>
+  </div>
+
+  <script>
+    const API_BASE = "https://entire-robotics-buffalo.ngrok-free.dev";
+    const HEADERS = { "ngrok-skip-browser-warning": "true" };
+
+    async function uploadPDF() {
+      const fileInput = document.getElementById("pdfFile");
+      if (!fileInput.files.length) return alert("Select a PDF first.");
+      document.getElementById("status").innerText = "Extracting & summarizing...";
+
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+
+      try {
+        const res = await fetch(`${API_BASE}/upload-and-summarize`, {
+          method: "POST", headers: HEADERS, body: formData
+        });
+        const data = await res.json();
+        document.getElementById("status").innerText = res.ok ? `Done (${data.pages} pages).` : "Error";
+        const box = document.getElementById("summaryBox");
+        box.innerText = data.summary || data.detail;
+        box.hidden = false;
+      } catch (err) {
+        document.getElementById("status").innerText = "Failed to connect to backend. Check ngrok URL.";
+      }
+    }
+
+    async function askQuestion() {
+      const question = document.getElementById("questionInput").value.trim();
+      if (!question) return;
+      const box = document.getElementById("answerBox");
+      box.innerText = "Thinking...";
+      box.hidden = false;
+
+      try {
+        const res = await fetch(`${API_BASE}/ask`, {
+          method: "POST",
+          headers: { ...HEADERS, "Content-Type": "application/json" },
+          body: JSON.stringify({ question })
+        });
+        const data = await res.json();
+        box.innerText = data.answer || data.detail;
+      } catch (err) {
+        box.innerText = "Failed to connect to backend. Check ngrok URL.";
+      }
+    }
+
+    function startVoice() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) return alert("Use Chrome or Edge for Speech-to-Text.");
+      const rec = new SpeechRecognition();
+      rec.lang = "en-IN";
+      document.getElementById("micBtn").innerText = "Listening...";
+      rec.onresult = (e) => {
+        document.getElementById("questionInput").value = e.results[0][0].transcript;
+        document.getElementById("micBtn").innerText = "🎤 Speak";
+      };
+      rec.onerror = () => { document.getElementById("micBtn").innerText = "🎤 Speak"; };
+      rec.start();
+    }
+  </script>
+</body>
+</html>
