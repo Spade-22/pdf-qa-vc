@@ -3,301 +3,403 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DocuVoice AI — Multi-PDF Summarizer & Voice Q&A</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>DocuVoice AI</title>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
   <style>
     :root {
-      --bg: #0b1120;
-      --bg-grad: #172554;
-      --card: rgba(30, 41, 59, 0.75);
-      --border: rgba(148, 163, 184, 0.18);
+      --bg: #0f172a;
+      --card: rgba(30, 41, 59, 0.85);
+      --border: rgba(148, 163, 184, 0.2);
       --text: #f1f5f9;
       --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-2: #6366f1;
-      --surface: rgba(15, 23, 42, 0.85);
-      --user-msg: rgba(56, 189, 248, 0.14);
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --danger: #ef4444;
+      --user-bubble: #2563eb;
+      --ai-bubble: rgba(15, 23, 42, 0.7);
+      --input-bg: rgba(15, 23, 42, 0.8);
     }
+
     body.light {
       --bg: #f1f5f9;
-      --bg-grad: #dbeafe;
-      --card: rgba(255, 255, 255, 0.88);
-      --border: rgba(100, 116, 139, 0.22);
+      --card: rgba(255, 255, 255, 0.92);
+      --border: rgba(15, 23, 42, 0.12);
       --text: #0f172a;
       --muted: #475569;
-      --accent: #0284c7;
-      --accent-2: #4f46e5;
-      --surface: #f8fafc;
-      --user-msg: rgba(2, 132, 199, 0.12);
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --danger: #dc2626;
+      --user-bubble: #2563eb;
+      --ai-bubble: #f8fafc;
+      --input-bg: #ffffff;
     }
-    * { box-sizing: border-box; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
     body {
-      font-family: 'Inter', system-ui, sans-serif;
-      max-width: 880px;
-      margin: 1.5rem auto;
-      padding: 0 1rem 3rem;
-      background: radial-gradient(circle at top, var(--bg-grad) 0%, var(--bg) 55%);
+      background: var(--bg);
       color: var(--text);
       min-height: 100vh;
+      padding: 20px;
       transition: background 0.25s, color 0.25s;
     }
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      margin-bottom: 1.5rem;
-    }
-    .brand h1 {
-      margin: 0;
-      font-size: 1.85rem;
-      background: linear-gradient(90deg, var(--accent), #a78bfa);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .brand p { color: var(--muted); margin: 0.2rem 0 0; font-size: 0.9rem; }
-    .controls { display: flex; gap: 0.5rem; align-items: center; }
-    select, .ghost-btn {
+
+    .container { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+    header {
       background: var(--card);
-      color: var(--text);
       border: 1px solid var(--border);
-      padding: 0.5rem 0.75rem;
-      border-radius: 10px;
-      font-size: 0.85rem;
-      cursor: pointer;
-    }
-    .card {
-      background: var(--card);
-      backdrop-filter: blur(14px);
-      border: 1px solid var(--border);
-      padding: 1.4rem;
       border-radius: 16px;
-      margin-bottom: 1.4rem;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
-    }
-    .card-header {
+      padding: 16px 20px;
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 0.9rem;
+      gap: 12px;
+      backdrop-filter: blur(12px);
     }
-    .card h3 { margin: 0; font-size: 1.1rem; }
-    .row { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
-    input[type="file"] {
-      flex: 1;
-      padding: 0.55rem;
-      border-radius: 10px;
-      border: 1px dashed var(--muted);
-      background: var(--surface);
-      color: var(--muted);
-      font-size: 0.88rem;
-    }
-    input[type="text"] {
-      flex: 1;
-      min-width: 200px;
-      padding: 0.7rem 0.9rem;
+
+    header h1 { font-size: 1.4rem; }
+    header p { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+
+    .controls { display: flex; gap: 10px; align-items: center; }
+
+    select, button, input[type="text"] {
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 0.95rem;
+      padding: 9px 14px;
+      font-size: 0.9rem;
       outline: none;
     }
-    input[type="text"]:focus { border-color: var(--accent); }
+
+    select, input[type="text"] {
+      background: var(--input-bg);
+      color: var(--text);
+    }
+
     button {
-      background: linear-gradient(135deg, #2563eb, var(--accent-2));
+      background: var(--accent);
       color: white;
       border: none;
-      padding: 0.65rem 1.1rem;
-      border-radius: 10px;
       cursor: pointer;
       font-weight: 600;
-      font-size: 0.9rem;
-      transition: transform 0.12s, opacity 0.15s;
+      transition: background 0.2s, transform 0.1s;
     }
-    button:hover { opacity: 0.92; transform: translateY(-1px); }
-    .mic-btn { background: linear-gradient(135deg, #ef4444, #dc2626); }
-    .mini-btn {
-      background: var(--surface);
-      color: var(--text);
+
+    button:hover { background: var(--accent-hover); }
+    button:active { transform: scale(0.98); }
+    button.secondary { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    button.secondary:hover { background: rgba(148, 163, 184, 0.15); }
+    button.danger { background: var(--danger); }
+    button.danger:hover { opacity: 0.9; }
+
+    .card {
+      background: var(--card);
       border: 1px solid var(--border);
-      padding: 0.35rem 0.65rem;
-      font-size: 0.8rem;
-      border-radius: 8px;
-      font-weight: 500;
+      border-radius: 16px;
+      padding: 20px;
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
-    .study-bar { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.9rem; }
-    .status { font-size: 0.88rem; color: var(--accent); margin: 0.7rem 0 0; }
-    .ai-output {
-      margin-top: 0.9rem;
-      background: var(--surface);
+
+    .upload-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .upload-row input[type="file"] { flex: 1; color: var(--text); font-size: 0.9rem; }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+    .toolbar button { padding: 7px 12px; font-size: 0.82rem; }
+
+    .status { font-size: 0.88rem; color: var(--muted); }
+
+    .output-box {
+      background: var(--ai-bubble);
       border: 1px solid var(--border);
-      padding: 1.15rem 1.3rem;
       border-radius: 12px;
-      line-height: 1.65;
-    }
-    .ai-output h1, .ai-output h2, .ai-output h3 { color: var(--accent); margin: 0.9rem 0 0.35rem; }
-    .ai-output ul, .ai-output ol { padding-left: 1.3rem; }
-    .ai-output li { margin-bottom: 0.4rem; }
-    .ai-output table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; font-size: 0.9rem; }
-    .ai-output th, .ai-output td { border: 1px solid var(--border); padding: 0.45rem 0.6rem; text-align: left; }
-    .mermaid {
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 1rem;
-      margin: 1rem 0;
-      text-align: center;
+      padding: 16px;
+      line-height: 1.6;
       overflow-x: auto;
     }
-    #chatHistory {
-      max-height: 460px;
+
+    .output-box h1, .output-box h2, .output-box h3 { margin: 12px 0 6px; }
+    .output-box ul, .output-box ol { margin-left: 20px; margin-bottom: 8px; }
+    .output-box p { margin-bottom: 8px; }
+    .mermaid { background: white; padding: 12px; border-radius: 10px; margin: 10px 0; text-align: center; }
+
+    .chat-box {
+      max-height: 360px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 0.85rem;
-      margin-top: 1rem;
+      gap: 12px;
+      padding: 4px 2px;
     }
+
     .msg {
-      padding: 0.9rem 1.1rem;
+      padding: 12px 14px;
       border-radius: 12px;
-      border: 1px solid var(--border);
-      line-height: 1.6;
+      max-width: 85%;
+      line-height: 1.5;
+      font-size: 0.93rem;
     }
-    .msg.user { background: var(--user-msg); align-self: flex-end; max-width: 85%; }
-    .msg.model { background: var(--surface); align-self: stretch; }
-    .msg-actions { display: flex; gap: 0.4rem; margin-top: 0.5rem; justify-content: flex-end; }
-    .loading { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--accent); }
-    .spinner {
-      width: 14px; height: 14px;
-      border: 2px solid rgba(56, 189, 248, 0.3);
-      border-top-color: var(--accent);
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .msg.user { align-self: flex-end; background: var(--user-bubble); color: white; }
+    .msg.ai { align-self: flex-start; background: var(--ai-bubble); border: 1px solid var(--border); }
+    .msg-actions { display: flex; gap: 6px; margin-top: 8px; }
+    .msg-actions button { padding: 4px 9px; font-size: 0.75rem; }
+
+    .chat-input-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chat-input-row input[type="text"] { flex: 1; min-width: 180px; }
   </style>
 </head>
 <body>
-  <div class="topbar">
-    <div class="brand">
-      <h1>✨ DocuVoice AI</h1>
-      <p>Multi-PDF & Scanned OCR • Voice Q&A • Study Modes • Concept Maps</p>
-    </div>
-    <div class="controls">
-      <select id="langSelect" title="Response & Voice Language">
-        <option value="English">🌐 English</option>
-        <option value="Hindi">🇮🇳 Hindi</option>
-        <option value="Hinglish">🇮🇳 Hinglish</option>
-      </select>
-      <button class="ghost-btn" id="themeBtn" onclick="toggleTheme()">☀️ Light</button>
-    </div>
-  </div>
+  <div class="container">
+    <header>
+      <div>
+        <h1>DocuVoice AI</h1>
+        <p>Multi-PDF &amp; Scanned OCR • Voice Q&amp;A • Study Modes • Concept Maps</p>
+      </div>
+      <div class="controls">
+        <select id="langSelect">
+          <option value="English">English</option>
+          <option value="Hindi">Hindi</option>
+          <option value="Hinglish">Hinglish</option>
+        </select>
+        <button id="themeBtn" class="secondary" onclick="toggleTheme()">Light</button>
+      </div>
+    </header>
 
-  <div class="card">
-    <div class="card-header">
-      <h3>📄 1. Upload PDF(s) & Summarize</h3>
-      <div class="row">
-        <button class="mini-btn" onclick="speakText(rawSummary)">🔊 Listen</button>
-        <button class="mini-btn" onclick="stopSpeech()">⏹️ Stop</button>
-        <button class="mini-btn" onclick="copyText(rawSummary)">📋 Copy</button>
-        <button class="mini-btn" onclick="downloadMarkdown()">📥 Download .md</button>
+    <!-- Card 1: Multi-PDF Upload, Summary & Study Modes -->
+    <div class="card">
+      <div class="upload-row">
+        <input type="file" id="pdfFiles" accept=".pdf" multiple />
+        <button onclick="uploadAndSummarize()">Summarize PDF(s)</button>
+      </div>
+
+      <div id="statusText" class="status">Upload one or more PDF files (digital or scanned) to begin.</div>
+
+      <div id="summaryToolbar" class="toolbar" hidden>
+        <button class="secondary" onclick="speakText(rawSummary)">🔊 Listen</button>
+        <button class="secondary" onclick="stopSpeech()">⏹ Stop</button>
+        <button class="secondary" onclick="copyText(rawSummary)">📋 Copy</button>
+        <button class="secondary" onclick="downloadMarkdown()">⬇ Download .md</button>
+      </div>
+
+      <div id="summaryOutput" class="output-box" hidden></div>
+
+      <div id="studyToolbar" class="toolbar" hidden>
+        <button onclick="runStudyMode('quiz')">📝 5 Quiz MCQs</button>
+        <button onclick="runStudyMode('eli5')">🧒 Explain Like I'm 5</button>
+        <button onclick="runStudyMode('actions')">📌 Action Items &amp; Formulas</button>
+      </div>
+
+      <div id="studyOutput" class="output-box" hidden></div>
+    </div>
+
+    <!-- Card 2: Voice-Interactive Chat -->
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="font-size:1.1rem;">Voice-Interactive Q&amp;A</h2>
+        <button class="secondary" style="padding:6px 12px; font-size:0.8rem;" onclick="clearChat()">Clear Chat</button>
+      </div>
+
+      <div id="chatBox" class="chat-box"></div>
+
+      <div class="chat-input-row">
+        <input type="text" id="questionInput" placeholder="Ask a question about your PDF(s)..." onkeydown="if(event.key==='Enter') askQuestion()" />
+        <button class="danger" onclick="startVoice()">🎤 Speak</button>
+        <button onclick="askQuestion()">Send</button>
       </div>
     </div>
-    <div class="row">
-      <input type="file" id="pdfFiles" accept="application/pdf" multiple />
-      <button onclick="uploadPDFs()">⚡ Summarize</button>
-    </div>
-    <p id="status" class="status"></p>
-    <div id="summaryBox" class="ai-output" hidden></div>
-
-    <div class="study-bar" id="studyBar" hidden>
-      <button class="mini-btn" onclick="runStudyMode('quiz')">📝 5 Quiz MCQs</button>
-      <button class="mini-btn" onclick="runStudyMode('eli5')">🧒 Explain Like I'm 5</button>
-      <button class="mini-btn" onclick="runStudyMode('actions')">📋 Action Items & Formulas</button>
-    </div>
-    <div id="studyBox" class="ai-output" hidden></div>
-  </div>
-
-  <div class="card">
-    <div class="card-header">
-      <h3>💬 2. Chat with Your PDF(s) (Type or Speak)</h3>
-      <button class="mini-btn" onclick="clearChat()">🗑️ Clear Chat</button>
-    </div>
-    <div class="row">
-      <input type="text" id="questionInput" placeholder="Ask follow-up questions about your PDF(s)..." onkeypress="if(event.key==='Enter') askQuestion()" />
-      <button class="mic-btn" id="micBtn" onclick="startVoice()">🎤 Speak</button>
-      <button onclick="askQuestion()">Ask</button>
-    </div>
-    <div id="chatHistory"></div>
   </div>
 
   <script>
+    // Update this URL if Ngrok gives you a new forwarding address
     const API_BASE = "https://entire-robotics-buffalo.ngrok-free.dev";
     const HEADERS = { "ngrok-skip-browser-warning": "true" };
+
     let rawSummary = "";
 
-    mermaid.initialize({ startOnLoad: false, theme: "dark" });
+    mermaid.initialize({ startOnLoad: false, theme: "default" });
+
+    // Preload browser voices so the natural voice picker works on first click
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
 
     function toggleTheme() {
       const isLight = document.body.classList.toggle("light");
-      document.getElementById("themeBtn").innerText = isLight ? "🌙 Dark" : "☀️ Light";
+      document.getElementById("themeBtn").innerText = isLight ? "Dark" : "Light";
     }
 
     async function renderRichContent(container, markdownText) {
       container.innerHTML = marked.parse(markdownText || "");
-      const blocks = container.querySelectorAll("pre code.language-mermaid");
-      blocks.forEach((codeEl) => {
+      container.querySelectorAll("pre code.language-mermaid").forEach((el) => {
         const div = document.createElement("div");
         div.className = "mermaid";
-        div.textContent = codeEl.textContent;
-        codeEl.parentElement.replaceWith(div);
+        div.textContent = el.textContent;
+        el.parentElement.replaceWith(div);
       });
       container.hidden = false;
       try {
         await mermaid.run({ nodes: container.querySelectorAll(".mermaid") });
       } catch (e) {
-        console.warn("Mermaid render skipped:", e);
+        console.warn("Mermaid diagram skipped:", e);
       }
     }
 
-   function speakText(text) {
-  if (!text) return;
-  stopSpeech();
+    async function uploadAndSummarize() {
+      const input = document.getElementById("pdfFiles");
+      const status = document.getElementById("statusText");
+      const lang = document.getElementById("langSelect").value;
 
-  // Strip Mermaid blocks and markdown symbols so it reads smoothly
-  const clean = text
-    .replace(/```mermaid[\s\S]*?```/g, "")
-    .replace(/[#*_`>]/g, "")
-    .replace(/\n+/g, ". ");
+      if (!input.files.length) {
+        return alert("Please select at least one PDF file first.");
+      }
 
-  const utter = new SpeechSynthesisUtterance(clean);
-  const selectedLang = document.getElementById("langSelect").value;
-  const targetLang = selectedLang === "Hindi" ? "hi-IN" : "en-IN";
+      const formData = new FormData();
+      for (const f of input.files) {
+        formData.append("files", f);
+      }
+      formData.append("language", lang);
 
-  utter.lang = targetLang;
-  utter.rate = 0.85;   // Slower & clearer (default is 1.0; try 0.8–0.9)
-  utter.pitch = 1.0;   // Natural pitch
+      status.innerText = "Uploading and summarizing with DocuVoice AI...";
+      try {
+        const res = await fetch(`${API_BASE}/upload-and-summarize`, {
+          method: "POST",
+          headers: HEADERS,
+          body: formData,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Failed to summarize PDF(s).");
 
-  // Prefer natural/Google/Microsoft voices over the default robotic voice
-  const voices = window.speechSynthesis.getVoices();
-  const preferredVoice =
-    voices.find(v => v.lang === targetLang && /Google|Natural|Microsoft/i.test(v.name)) ||
-    voices.find(v => v.lang.startsWith(selectedLang === "Hindi" ? "hi" : "en") && /Google|Natural|Microsoft/i.test(v.name)) ||
-    voices.find(v => v.lang === targetLang) ||
-    voices.find(v => v.lang.startsWith("en"));
+        rawSummary = data.summary || "";
+        await renderRichContent(document.getElementById("summaryOutput"), rawSummary);
+        document.getElementById("summaryToolbar").hidden = false;
+        document.getElementById("studyToolbar").hidden = false;
+        document.getElementById("studyOutput").hidden = true;
+        status.innerText = `Summarized ${data.count} file(s): ${(data.files || []).join(", ")}`;
+      } catch (err) {
+        status.innerText = "❌ Failed to connect to backend. Check uvicorn & ngrok URL.";
+        console.error(err);
+      }
+    }
 
-  if (preferredVoice) {
-    utter.voice = preferredVoice;
-  }
+    async function runStudyMode(mode) {
+      const lang = document.getElementById("langSelect").value;
+      const out = document.getElementById("studyOutput");
+      out.hidden = false;
+      out.innerText = "Generating study guide...";
 
-  window.speechSynthesis.speak(utter);
-}
+      try {
+        const res = await fetch(`${API_BASE}/study-mode`, {
+          method: "POST",
+          headers: { ...HEADERS, "Content-Type": "application/json" },
+          body: JSON.stringify({ mode, language: lang }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Could not generate study mode.");
+        await renderRichContent(out, data.result);
+      } catch (err) {
+        out.innerText = `❌ Error: ${err.message}`;
+      }
+    }
+
+    function appendMessage(role, text) {
+      const box = document.getElementById("chatBox");
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+
+      if (role === "ai") {
+        const content = document.createElement("div");
+        content.innerHTML = marked.parse(text || "");
+        div.appendChild(content);
+
+        const actions = document.createElement("div");
+        actions.className = "msg-actions";
+        const listenBtn = document.createElement("button");
+        listenBtn.className = "secondary";
+        listenBtn.innerText = "🔊 Listen";
+        listenBtn.onclick = () => speakText(text);
+
+        const copyBtn = document.createElement("button");
+        copyBtn.className = "secondary";
+        copyBtn.innerText = "📋 Copy";
+        copyBtn.onclick = () => copyText(text);
+
+        actions.appendChild(listenBtn);
+        actions.appendChild(copyBtn);
+        div.appendChild(actions);
+      } else {
+        div.innerText = text;
+      }
+
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function askQuestion() {
+      const input = document.getElementById("questionInput");
+      const q = input.value.trim();
+      const lang = document.getElementById("langSelect").value;
+      if (!q) return;
+
+      appendMessage("user", q);
+      input.value = "";
+
+      try {
+        const res = await fetch(`${API_BASE}/ask`, {
+          method: "POST",
+          headers: { ...HEADERS, "Content-Type": "application/json" },
+          body: JSON.stringify({ question: q, language: lang }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Failed to get answer.");
+        appendMessage("ai", data.answer);
+      } catch (err) {
+        appendMessage("ai", `❌ Error: ${err.message}`);
+      }
+    }
+
+    async function clearChat() {
+      document.getElementById("chatBox").innerHTML = "";
+      try {
+        await fetch(`${API_BASE}/clear-chat`, { method: "POST", headers: HEADERS });
+      } catch (e) {}
+    }
+
+    // Improved slower, natural-sounding Text-to-Speech
+    function speakText(text) {
+      if (!text || !("speechSynthesis" in window)) return;
+      stopSpeech();
+
+      const clean = text
+        .replace(/```mermaid[\s\S]*?```/g, "")
+        .replace(/[#*_`>]/g, "")
+        .replace(/\n+/g, ". ");
+
+      const utter = new SpeechSynthesisUtterance(clean);
+      const selectedLang = document.getElementById("langSelect").value;
+      const targetLang = selectedLang === "Hindi" ? "hi-IN" : "en-IN";
+
+      utter.lang = targetLang;
+      utter.rate = 0.85;   // Slower & clearer than default 1.0
+      utter.pitch = 1.0;
+
+      const voices = window.speechSynthesis.getVoices();
+      const preferredVoice =
+        voices.find(v => v.lang === targetLang && /Google|Natural|Microsoft/i.test(v.name)) ||
+        voices.find(v => v.lang.startsWith(selectedLang === "Hindi" ? "hi" : "en") && /Google|Natural|Microsoft/i.test(v.name)) ||
+        voices.find(v => v.lang === targetLang) ||
+        voices.find(v => v.lang.startsWith("en"));
+
+      if (preferredVoice) {
+        utter.voice = preferredVoice;
+      }
+
+      window.speechSynthesis.speak(utter);
     }
 
     function stopSpeech() {
@@ -305,128 +407,25 @@
     }
 
     async function copyText(text) {
-      if (!text) return;
-      await navigator.clipboard.writeText(text);
+      if (text) await navigator.clipboard.writeText(text);
     }
 
     function downloadMarkdown() {
       if (!rawSummary) return alert("Summarize a PDF first.");
-      const blob = new Blob([rawSummary], { type: "text/markdown" });
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
+      a.href = URL.createObjectURL(new Blob([rawSummary], { type: "text/markdown" }));
       a.download = "DocuVoice-Summary.md";
       a.click();
     }
 
-    async function uploadPDFs() {
-      const fileInput = document.getElementById("pdfFiles");
-      if (!fileInput.files.length) return alert("Select at least one PDF.");
-      const status = document.getElementById("status");
-      status.innerHTML = `<span class="loading"><span class="spinner"></span> Analyzing ${fileInput.files.length} PDF(s) (with OCR support)...</span>`;
-
-      const formData = new FormData();
-      for (const f of fileInput.files) formData.append("files", f);
-      formData.append("language", document.getElementById("langSelect").value);
-
-      try {
-        const res = await fetch(`${API_BASE}/upload-and-summarize`, {
-          method: "POST", headers: HEADERS, body: formData
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          status.innerText = `⚠️ ${data.detail || "Error"}`;
-          return;
-        }
-        rawSummary = data.summary;
-        status.innerText = `✅ Done! Summarized ${data.count} file(s): ${data.files.join(", ")}`;
-        await renderRichContent(document.getElementById("summaryBox"), rawSummary);
-        document.getElementById("studyBar").hidden = false;
-        document.getElementById("studyBox").hidden = true;
-      } catch (err) {
-        status.innerText = "❌ Failed to connect to backend. Check uvicorn & ngrok URL.";
-      }
-    }
-
-    async function runStudyMode(mode) {
-      const box = document.getElementById("studyBox");
-      box.innerHTML = `<span class="loading"><span class="spinner"></span> Generating ${mode.toUpperCase()}...</span>`;
-      box.hidden = false;
-      try {
-        const res = await fetch(`${API_BASE}/study-mode`, {
-          method: "POST",
-          headers: { ...HEADERS, "Content-Type": "application/json" },
-          body: JSON.stringify({ mode, language: document.getElementById("langSelect").value })
-        });
-        const data = await res.json();
-        await renderRichContent(box, data.result || data.detail);
-      } catch (err) {
-        box.innerText = "❌ Failed to connect to backend.";
-      }
-    }
-
-    async function askQuestion() {
-      const input = document.getElementById("questionInput");
-      const question = input.value.trim();
-      if (!question) return;
-      input.value = "";
-
-      const chat = document.getElementById("chatHistory");
-      const userDiv = document.createElement("div");
-      userDiv.className = "msg user";
-      userDiv.textContent = question;
-      chat.appendChild(userDiv);
-
-      const botDiv = document.createElement("div");
-      botDiv.className = "msg model";
-      botDiv.innerHTML = `<span class="loading"><span class="spinner"></span> Thinking...</span>`;
-      chat.appendChild(botDiv);
-      chat.scrollTop = chat.scrollHeight;
-
-      try {
-        const res = await fetch(`${API_BASE}/ask`, {
-          method: "POST",
-          headers: { ...HEADERS, "Content-Type": "application/json" },
-          body: JSON.stringify({ question, language: document.getElementById("langSelect").value })
-        });
-        const data = await res.json();
-        const reply = data.answer || data.detail || "No response.";
-        await renderRichContent(botDiv, reply);
-
-        const actions = document.createElement("div");
-        actions.className = "msg-actions";
-        const listenBtn = document.createElement("button");
-        listenBtn.className = "mini-btn";
-        listenBtn.innerText = "🔊 Listen";
-        listenBtn.onclick = () => speakText(reply);
-        const copyBtn = document.createElement("button");
-        copyBtn.className = "mini-btn";
-        copyBtn.innerText = "📋 Copy";
-        copyBtn.onclick = () => copyText(reply);
-        actions.append(listenBtn, copyBtn);
-        botDiv.appendChild(actions);
-        chat.scrollTop = chat.scrollHeight;
-      } catch (err) {
-        botDiv.innerText = "❌ Failed to connect to backend. Check ngrok URL.";
-      }
-    }
-
-    async function clearChat() {
-      document.getElementById("chatHistory").innerHTML = "";
-      await fetch(`${API_BASE}/clear-chat`, { method: "POST", headers: HEADERS }).catch(() => {});
-    }
-
     function startVoice() {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) return alert("Use Chrome or Edge for Speech-to-Text.");
-      const rec = new SpeechRecognition();
-      const lang = document.getElementById("langSelect").value;
-      rec.lang = lang === "Hindi" ? "hi-IN" : "en-IN";
-      document.getElementById("micBtn").innerText = "🔴 Listening...";
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return alert("Use Chrome or Edge for Speech-to-Text.");
+      const rec = new SR();
+      rec.lang = document.getElementById("langSelect").value === "Hindi" ? "hi-IN" : "en-IN";
       rec.onresult = (e) => {
         document.getElementById("questionInput").value = e.results[0][0].transcript;
-        document.getElementById("micBtn").innerText = "🎤 Speak";
       };
-      rec.onerror = () => { document.getElementById("micBtn").innerText = "🎤 Speak"; };
       rec.start();
     }
   </script>
