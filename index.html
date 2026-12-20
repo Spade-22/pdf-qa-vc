@@ -266,14 +266,38 @@
       }
     }
 
-    function speakText(text) {
-      if (!text) return;
-      stopSpeech();
-      const clean = text.replace(/```mermaid[\s\S]*?```/g, "").replace(/[#*_`>]/g, "");
-      const utter = new SpeechSynthesisUtterance(clean);
-      const lang = document.getElementById("langSelect").value;
-      utter.lang = lang === "Hindi" ? "hi-IN" : "en-IN";
-      window.speechSynthesis.speak(utter);
+   function speakText(text) {
+  if (!text) return;
+  stopSpeech();
+
+  // Strip Mermaid blocks and markdown symbols so it reads smoothly
+  const clean = text
+    .replace(/```mermaid[\s\S]*?```/g, "")
+    .replace(/[#*_`>]/g, "")
+    .replace(/\n+/g, ". ");
+
+  const utter = new SpeechSynthesisUtterance(clean);
+  const selectedLang = document.getElementById("langSelect").value;
+  const targetLang = selectedLang === "Hindi" ? "hi-IN" : "en-IN";
+
+  utter.lang = targetLang;
+  utter.rate = 0.85;   // Slower & clearer (default is 1.0; try 0.8–0.9)
+  utter.pitch = 1.0;   // Natural pitch
+
+  // Prefer natural/Google/Microsoft voices over the default robotic voice
+  const voices = window.speechSynthesis.getVoices();
+  const preferredVoice =
+    voices.find(v => v.lang === targetLang && /Google|Natural|Microsoft/i.test(v.name)) ||
+    voices.find(v => v.lang.startsWith(selectedLang === "Hindi" ? "hi" : "en") && /Google|Natural|Microsoft/i.test(v.name)) ||
+    voices.find(v => v.lang === targetLang) ||
+    voices.find(v => v.lang.startsWith("en"));
+
+  if (preferredVoice) {
+    utter.voice = preferredVoice;
+  }
+
+  window.speechSynthesis.speak(utter);
+}
     }
 
     function stopSpeech() {
